@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Raleway:wght@300;400&family=Sanchez&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><title>Profile | Find My Theme</title></head>
+<body class="profile"><div class="frame">
+<div id="site-header" data-logo="profile"></div>
+<main>
+
+<!-- HERO: filled in by the script at the bottom after login -->
+<section class="hero">
+<div class="avatar reveal" id="p-avatar">…</div>
+<h1 class="reveal" id="p-name">loading</h1>
+<p class="reveal" id="p-sub"></p>
+<div class="reveal" id="p-actions"></div>
+</section>
+
+<!-- STATS: real numbers from the database (hidden until logged in) -->
+<section class="sec" id="p-stats" hidden><h2>by the numbers</h2><br>
+<div class="tiles">
+<div class="tile reveal"><span class="stat" id="s-posts">0</span><small>posts</small></div>
+<div class="tile reveal"><span class="stat" id="s-comments">0</span><small>comments</small></div>
+<div class="tile reveal"><span class="stat" id="s-days">0</span><small>days here</small></div>
+</div></section>
+
+<!-- ABOUT: account details (hidden until logged in) -->
+<section class="sec" id="p-about" hidden><div class="panel reveal"><h2>about</h2>
+<p>email: <span id="a-email"></span></p>
+<p>unique id: <span id="a-uid"></span></p>
+<a class="btn dark" href="posts.html">my posts</a><a class="btn dark" href="logout.php">log out</a>
+</div></section>
+
+</main>
+<div id="site-footer"></div></div>
+<script src="script.js"></script>
+<script>
+/* PROFILE: asks api/profile.php who is logged in, then fills the page */
+(async()=>{
+  const $=id=>document.getElementById(id);
+  const countUp=(el,end)=>{let n=0;if(!end){el.textContent=0;return}
+    const t=setInterval(()=>{n+=Math.ceil(end/30);if(n>=end){n=end;clearInterval(t)}el.textContent=n},40)};
+
+  let r=null;
+  try{const res=await fetch('api/profile.php',{cache:'no-store'});if(res.ok)r=await res.json()}catch(e){}
+
+  if(!r||!r.ok){                                   /* not logged in */
+    $('p-avatar').textContent='?';
+    $('p-name').textContent='you are not signed in';
+    $('p-sub').textContent='sign in to see your profile.';
+    $('p-actions').innerHTML='<a class="btn" href="login.php">sign in</a><a class="btn" href="signup.php">sign up</a>';
+    return;
+  }
+
+  const u=r.user;                                  /* logged in */
+  const since=new Date(u.created_at.replace(' ','T'));
+  $('p-avatar').textContent=u.username.slice(0,2).toUpperCase();
+  $('p-name').textContent=u.username;
+  $('p-sub').textContent='member since '+since.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  $('p-actions').innerHTML='<a class="btn" href="posts.html">my posts</a><a class="btn" href="logout.php">log out</a>';
+  $('a-email').textContent=u.email;                /* textContent keeps user data from running as code */
+  $('a-uid').textContent=u.public_id;
+  $('p-stats').hidden=false;$('p-about').hidden=false;
+  countUp($('s-posts'),u.posts);countUp($('s-comments'),u.comments);countUp($('s-days'),u.days);
+})();
+</script>
+</body></html>
